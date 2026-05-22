@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arcade Truck Rammer</title>
+    <title>Arcade Truck Rammer - Sandbox Mode</title>
     <style>
         body { 
             margin: 0; 
@@ -76,7 +76,7 @@
         <div id="speedometer" class="arcade-text">0 KM/H</div>
         <div id="combo-pop" class="arcade-text">POLICE RAM!!</div>
         <div id="controls-hint" class="arcade-text">Controls: A / D or Left / Right Arrow keys</div>
-        <div id="game-over" class="arcade-text">BUSTED / WRECKED<span>Refresh page to restart</span></div>
+        <div id="game-over" class="arcade-text">TIME UP<span>Refresh page to restart</span></div>
     </div>
 
     <script type="importmap">
@@ -127,16 +127,14 @@
 
         // --- 2. INITIALIZE CANNON.JS PHYSICS ---
         const world = new CANNON.World();
-        world.gravity.set(0, -15, 0); // Slightly heavier gravity for arcade feel
+        world.gravity.set(0, -15, 0); 
 
         // --- 3. CREATE PLAYER TRUCK ---
-        // Physics Body
         const truckMass = 8000;
         const truckBodyShape = new CANNON.Box(new CANNON.Vec3(1.5, 1.8, 4.5));
         const truckBody = new CANNON.Body({ mass: truckMass });
         truckBody.addShape(truckBodyShape);
         truckBody.position.set(0, 2, 0);
-        // Prevent truck from rolling like a ball naturally on turns
         truckBody.angularDamping = 0.9; 
         world.addBody(truckBody);
 
@@ -160,7 +158,7 @@
         // The Wedge/Plow Front Shape from the Video
         const plowGeo = new THREE.ConeGeometry(2, 4, 4);
         plowGeo.rotateX(Math.PI / 2); 
-        plowGeo.rotateY(Math.PI / 4); // Turn it into a wedge shield shape
+        plowGeo.rotateY(Math.PI / 4); 
         const plowMat = new THREE.MeshStandardMaterial({ color: 0x333a42, metalness: 0.8, roughness: 0.2 });
         const plowMesh = new THREE.Mesh(plowGeo, plowMat);
         plowMesh.position.set(0, 0.8, 3.5);
@@ -178,7 +176,7 @@
             const segment = new THREE.Group();
             segment.position.z = zPos;
 
-            // Highway Asphalt (6 lanes wide roughly)
+            // Highway Asphalt
             const roadGeo = new THREE.PlaneGeometry(30, 100);
             const roadMesh = new THREE.Mesh(roadGeo, roadMaterial);
             roadMesh.rotation.x = -Math.PI / 2;
@@ -203,7 +201,7 @@
             rightGrass.position.set(115, -0.05, 0);
             segment.add(leftGrass, rightGrass);
 
-            // Add Lane Markings (White dashes)
+            // Lane Markings
             for (let i = -40; i <= 40; i += 20) {
                 const lineGeo = new THREE.PlaneGeometry(0.4, 8);
                 const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -218,16 +216,15 @@
             scene.add(segment);
             roadSegments.push({ visual: segment, z: zPos });
 
-            // Physics Floor corresponding to this segment
+            // Physics Floor
             const floorShape = new CANNON.Plane();
-            const floorBody = new CANNON.Body({ mass: 0 }); // Static
+            const floorBody = new CANNON.Body({ mass: 0 }); 
             floorBody.addShape(floorShape);
             floorBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
             floorBody.position.set(0, 0, zPos);
             world.addBody(floorBody);
         }
 
-        // Initially build a stretch of road
         for (let i = 0; i < 5; i++) {
             createRoadSegment(nextRoadZ);
             nextRoadZ -= 100;
@@ -237,19 +234,17 @@
         const carColors = [0x3355ff, 0xffcc00, 0xff33cc, 0x111111];
 
         function spawnTrafficCar(zPos) {
-            const laneX = (Math.random() * 24) - 12; // Random spot across highway lanes
+            const laneX = (Math.random() * 24) - 12; 
             
-            // Physics
             const carShape = new CANNON.Box(new CANNON.Vec3(1, 0.8, 2));
-            const carBody = new CANNON.Body({ mass: 1200 }); // Much lighter than semi truck
+            const carBody = new CANNON.Body({ mass: 1200 }); 
             carBody.addShape(carShape);
             carBody.position.set(laneX, 1, zPos);
-            carBody.velocity.set(0, 0, -15); // Cruising forward speed
+            carBody.velocity.set(0, 0, -15); 
             carBody.isTraffic = true;
             carBody.hasBeenHit = false;
             world.addBody(carBody);
 
-            // Visuals
             const carGeo = new THREE.BoxGeometry(2, 1.4, 4);
             const isPolice = Math.random() > 0.7;
             const carMat = new THREE.MeshStandardMaterial({ 
@@ -258,7 +253,6 @@
             
             const carMesh = new THREE.Mesh(carGeo, carMat);
             
-            // Basic police roof bar decoration
             if(isPolice) {
                 const barGeo = new THREE.BoxGeometry(1.2, 0.2, 0.4);
                 const barMat = new THREE.MeshBasicMaterial({color: 0xff0000});
@@ -272,18 +266,16 @@
             trafficCars.push({ body: carBody, mesh: carMesh });
         }
 
-        // --- 6. COLLISION & RAM EFFECT INTERACTION ---
+        // --- 6. COLLISION & RAM EFFECT ---
         truckBody.addEventListener('collide', (e) => {
             const target = e.body;
             if (target.isTraffic && !target.hasBeenHit) {
                 target.hasBeenHit = true;
                 
-                // Blast vector away from truck wedge front frame
                 const sideForce = (target.position.x - truckBody.position.x) * 12;
                 const launchImpulse = new CANNON.Vec3(sideForce, 22, -35); 
                 target.applyImpulse(launchImpulse, target.position);
 
-                // UI pop text triggered
                 showComboAlert(target.mesh.isPolice);
             }
         });
@@ -321,30 +313,25 @@
         }, 1000);
 
         // --- 9. THE MAIN GAME TICK LOOP ---
-        const clock = new THREE.Clock();
-        
         function animate() {
             requestAnimationFrame(animate);
 
-            // Fixed Physics Timestep Step
             world.fixedStep();
 
             if (!gameOver) {
-                // Constant forward acceleration force 
-                truckBody.velocity.z = -28; // Constant targets around ~100 KM/H
+                // Keep truck moving forward uniformly
+                truckBody.velocity.z = -28; 
+
+                // Force the truck to stay upright so it never flips or wrecks
+                truckBody.quaternion.setFromEuler(0, 0, 0);
 
                 // Steering Control
-                if (keys.Left && truckBody.position.x > -13.5) {
+                if (keys.Left) {
                     truckBody.velocity.x = -12;
-                } else if (keys.Right && truckBody.position.x < 13.5) {
+                } else if (keys.Right) {
                     truckBody.velocity.x = 12;
                 } else {
-                    truckBody.velocity.x *= 0.8; // Dampen horizontal drifting slide
-                }
-
-                // Check for catastrophic game-over crash roll over
-                if (Math.abs(truckBody.quaternion.z) > 0.5 || Math.abs(truckBody.position.x) > 16) {
-                    gameOver = true;
+                    truckBody.velocity.x *= 0.8; 
                 }
 
                 // Infinite Road Spawner Check
@@ -352,7 +339,6 @@
                     createRoadSegment(nextRoadZ);
                     nextRoadZ -= 100;
                     
-                    // Periodic Traffic spawning pacing down the road stretch
                     spawnTrafficCar(truckBody.position.z - 120);
                     spawnTrafficCar(truckBody.position.z - 160);
                 }
@@ -361,7 +347,7 @@
                 truckBody.velocity.set(0,0,0);
             }
 
-            // Bind Graphics positions to Physics positions
+            // Bind Graphics to Physics
             truckGroup.position.copy(truckBody.position);
             truckGroup.quaternion.copy(truckBody.quaternion);
 
@@ -370,7 +356,7 @@
                 car.mesh.quaternion.copy(car.body.quaternion);
             });
 
-            // Camera follow over-the-shoulder routine
+            // Camera follow loop
             camera.position.x = THREE.MathUtils.lerp(camera.position.x, truckBody.position.x, 0.1);
             camera.position.y = truckBody.position.y + 5.5; 
             camera.position.z = truckBody.position.z + 14; 
@@ -384,10 +370,8 @@
             renderer.render(scene, camera);
         }
 
-        // Start Loop
         animate();
 
-        // Responsive window scaling adjustment
         window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
